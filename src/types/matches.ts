@@ -409,6 +409,18 @@ export interface TeamNewsDoc {
   publishedAt: number;
 }
 
+export interface MatchDrsReview {
+  reviewType: "CAUGHT_BEHIND" | "LBW";
+  onFieldDecision: "OUT" | "NOT_OUT";
+  ultraEdge: "HITTING" | "BAT_HITTING" | "BAT_NOT_HITTING" | null;
+  pitching: "IN_LINE" | "OUTSIDE_OFF" | "OUTSIDE_LEG" | null;
+  impact: "IN_LINE" | "OUTSIDE_OFF" | "OUTSIDE_LEG" | null;
+  shotOffered: boolean;
+  wickets: "HITTING" | "UMPIRES_CALL" | "MISSING" | null;
+  finalVerdict: "OUT" | "NOT_OUT" | "PENDING";
+  updatedAt: number;
+}
+
 export interface CricketMatchDoc {
   id: string;
   seriesName: string;
@@ -469,6 +481,7 @@ export interface CricketMatchDoc {
   externalCommentary?: MatchExternalCommentaryItem[];
   drsReviews?: MatchDrsReviews;
   activeDrs?: MatchDrsReviewEvent | null;
+  drsReviewDetail?: MatchDrsReview | null;
   drsHistory?: MatchDrsReviewEvent[];
   thirdUmpireReview?: MatchThirdUmpireReview | null;
   activeCelebration?: MatchCelebrationEvent | null;

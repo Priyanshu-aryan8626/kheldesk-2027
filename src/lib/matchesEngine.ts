@@ -29,6 +29,7 @@ import {
   MatchConcussionSubstitute,
   MatchCustomPhaseRange,
   MatchDrsDecision,
+  MatchDrsReview,
   MatchDrsReviewEvent,
   MatchDrsReviews,
   MatchDrsReviewType,
@@ -6113,6 +6114,7 @@ export async function saveMatchLiveCenter(
     teamASquad?: MatchSquadMember[];
     teamBSquad?: MatchSquadMember[];
     concussionSubstitutes?: MatchConcussionSubstitute[];
+    drsReviewDetail?: MatchDrsReview | null;
   }
 ): Promise<void> {
   const payload: Record<string, unknown> = {
@@ -6451,7 +6453,35 @@ export async function saveMatchLiveCenter(
     }));
   }
 
+  if (params.drsReviewDetail !== undefined) {
+    payload.drsReviewDetail = params.drsReviewDetail
+      ? { ...params.drsReviewDetail, updatedAt: Date.now() }
+      : deleteField();
+  }
+
   await updateDoc(doc(db, "cricket_matches", matchId), payload);
+}
+
+export function resolveDrsVerdict(
+  review: Omit<MatchDrsReview, "finalVerdict" | "updatedAt">
+): "OUT" | "NOT_OUT" | "PENDING" {
+  if (review.reviewType === "CAUGHT_BEHIND") {
+    if (review.ultraEdge === "BAT_NOT_HITTING") return "NOT_OUT";
+    if (review.ultraEdge === "HITTING" || review.ultraEdge === "BAT_HITTING") {
+      return "OUT";
+    }
+    return "PENDING";
+  }
+
+  // LBW resolution rules
+  if (review.ultraEdge === "BAT_HITTING") return "NOT_OUT";
+  if (review.pitching === "OUTSIDE_LEG") return "NOT_OUT";
+  if (review.impact === "OUTSIDE_LEG") return "NOT_OUT";
+  if (review.impact === "OUTSIDE_OFF" && review.shotOffered) return "NOT_OUT";
+  if (review.wickets === "MISSING") return "NOT_OUT";
+  if (review.wickets === "HITTING") return "OUT";
+  if (review.wickets === "UMPIRES_CALL") return review.onFieldDecision;
+  return "PENDING";
 }
 
 export async function saveTeamNewsItem(

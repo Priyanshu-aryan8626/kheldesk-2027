@@ -89,6 +89,7 @@ import {
   reconcileCelebrationLifecycle,
   recordDroppedCatchEvent,
   resolveCanonicalTour,
+  resolveDrsVerdict,
   resolveLiveDrsReview,
   resolveTeamXINames,
   resolveThirdUmpireReview,
@@ -123,6 +124,7 @@ import {
   LiveDeliveryKind,
   LiveScoringMode,
   MatchConcussionSubstitute,
+  MatchDrsReview,
   MatchBatterLine,
   MatchBowlerLine,
   MatchCelebrationEvent,
@@ -645,6 +647,22 @@ export function AdminMatchesDeskClient() {
   const [concussionSubs, setConcussionSubs] = useState<
     MatchConcussionSubstitute[]
   >([]);
+  const [drsStepType, setDrsStepType] = useState<"CAUGHT_BEHIND" | "LBW">(
+    "LBW"
+  );
+  const [drsStepOnField, setDrsStepOnField] = useState<"OUT" | "NOT_OUT">(
+    "NOT_OUT"
+  );
+  const [drsStepUltraEdge, setDrsStepUltraEdge] =
+    useState<MatchDrsReview["ultraEdge"]>(null);
+  const [drsStepPitching, setDrsStepPitching] =
+    useState<MatchDrsReview["pitching"]>(null);
+  const [drsStepImpact, setDrsStepImpact] =
+    useState<MatchDrsReview["impact"]>(null);
+  const [drsStepShotOffered, setDrsStepShotOffered] = useState(true);
+  const [drsStepWickets, setDrsStepWickets] =
+    useState<MatchDrsReview["wickets"]>(null);
+  const [publishingDrsStep, setPublishingDrsStep] = useState(false);
   const [concTeamSide, setConcTeamSide] = useState<"A" | "B">("A");
   const [concReplacedName, setConcReplacedName] = useState("");
   const [concReplacementName, setConcReplacementName] = useState("");
@@ -11252,6 +11270,276 @@ export function AdminMatchesDeskClient() {
           </button>
         </div>
       )}
+
+      {/* DRS Stepper (Caught Behind UltraEdge / LBW Ball-Tracking) */}
+      {selectedMatch && (() => {
+        const draftReview: Omit<MatchDrsReview, "finalVerdict" | "updatedAt"> = {
+          reviewType: drsStepType,
+          onFieldDecision: drsStepOnField,
+          ultraEdge: drsStepUltraEdge,
+          pitching: drsStepPitching,
+          impact: drsStepImpact,
+          shotOffered: drsStepShotOffered,
+          wickets: drsStepWickets,
+        };
+        const liveVerdict = resolveDrsVerdict(draftReview);
+        const publishDrs = async (payload: MatchDrsReview | null) => {
+          if (!db) return;
+          setPublishingDrsStep(true);
+          try {
+            await saveMatchLiveCenter(db, selectedMatch.id, {
+              drsReviewDetail: payload,
+            });
+            setNotice({
+              kind: "success",
+              text: payload
+                ? `Published DRS ${payload.reviewType === "CAUGHT_BEHIND" ? "UltraEdge" : "LBW Ball Tracking"} (${payload.finalVerdict}) to User Portal.`
+                : "Cleared DRS overlay from User Portal.",
+            });
+          } catch (err) {
+            setNotice({
+              kind: "error",
+              text:
+                err instanceof Error
+                  ? err.message
+                  : "Failed to publish DRS review.",
+            });
+          } finally {
+            setPublishingDrsStep(false);
+          }
+        };
+
+        return (
+          <div className="mt-6 space-y-3 rounded-2xl border border-sky-500/35 bg-slate-900/75 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-xs font-black uppercase tracking-wider text-sky-300">
+                DRS Stepper — UltraEdge &amp; Ball Tracking
+              </h3>
+              <span
+                className={`rounded-lg border px-2.5 py-0.5 text-[11px] font-black uppercase ${
+                  liveVerdict === "OUT"
+                    ? "border-rose-400/60 bg-rose-500/20 text-rose-200"
+                    : liveVerdict === "NOT_OUT"
+                      ? "border-emerald-400/60 bg-emerald-500/20 text-emerald-200"
+                      : "border-amber-400/60 bg-amber-500/20 text-amber-200"
+                }`}
+              >
+                Verdict: {liveVerdict === "NOT_OUT" ? "NOT OUT" : liveVerdict}
+              </span>
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setDrsStepType("CAUGHT_BEHIND");
+                  setDrsStepUltraEdge(null);
+                  setDrsStepPitching(null);
+                  setDrsStepImpact(null);
+                  setDrsStepWickets(null);
+                }}
+                className={`rounded-lg border px-3 py-1.5 text-xs font-bold ${
+                  drsStepType === "CAUGHT_BEHIND"
+                    ? "border-sky-400 bg-sky-500/25 text-white"
+                    : "border-slate-700 bg-slate-950 text-slate-400"
+                }`}
+              >
+                Caught Behind
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setDrsStepType("LBW");
+                  setDrsStepUltraEdge(null);
+                }}
+                className={`rounded-lg border px-3 py-1.5 text-xs font-bold ${
+                  drsStepType === "LBW"
+                    ? "border-sky-400 bg-sky-500/25 text-white"
+                    : "border-slate-700 bg-slate-950 text-slate-400"
+                }`}
+              >
+                LBW
+              </button>
+              <span className="mx-1 self-center text-slate-700">|</span>
+              {(["OUT", "NOT_OUT"] as const).map((call) => (
+                <button
+                  key={`of-${call}`}
+                  type="button"
+                  onClick={() => setDrsStepOnField(call)}
+                  className={`rounded-lg border px-2.5 py-1.5 text-[11px] font-bold ${
+                    drsStepOnField === call
+                      ? call === "OUT"
+                        ? "border-rose-400 bg-rose-500/25 text-rose-100"
+                        : "border-emerald-400 bg-emerald-500/25 text-emerald-100"
+                      : "border-slate-700 bg-slate-950 text-slate-400"
+                  }`}
+                >
+                  On-Field: {call === "OUT" ? "OUT" : "NOT OUT"}
+                </button>
+              ))}
+            </div>
+
+            {drsStepType === "CAUGHT_BEHIND" ? (
+              <div className="flex flex-wrap gap-1.5">
+                {(
+                  [
+                    { id: "HITTING", label: "UltraEdge Hitting" },
+                    { id: "BAT_HITTING", label: "Bat Hitting" },
+                    { id: "BAT_NOT_HITTING", label: "Bat Not Hitting" },
+                  ] as const
+                ).map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => setDrsStepUltraEdge(opt.id)}
+                    className={`rounded-lg border px-2.5 py-1.5 text-[11px] font-bold ${
+                      drsStepUltraEdge === opt.id
+                        ? opt.id === "BAT_NOT_HITTING"
+                          ? "border-emerald-400 bg-emerald-500/20 text-emerald-100"
+                          : "border-rose-400 bg-rose-500/20 text-rose-100"
+                        : "border-slate-700 bg-slate-950 text-slate-300"
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <div className="space-y-2 text-[11px]">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="w-16 font-bold text-slate-400">Edge:</span>
+                  {(["BAT_HITTING", "BAT_NOT_HITTING"] as const).map((opt) => (
+                    <button
+                      key={opt}
+                      type="button"
+                      onClick={() => setDrsStepUltraEdge(opt)}
+                      className={`rounded-lg border px-2.5 py-1 font-bold ${
+                        drsStepUltraEdge === opt
+                          ? opt === "BAT_HITTING"
+                            ? "border-emerald-400 bg-emerald-500/20 text-emerald-100"
+                            : "border-sky-400 bg-sky-500/20 text-sky-100"
+                          : "border-slate-700 bg-slate-950 text-slate-300"
+                      }`}
+                    >
+                      {opt === "BAT_HITTING" ? "Bat Hitting" : "Bat Not Hitting"}
+                    </button>
+                  ))}
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="w-16 font-bold text-slate-400">Pitching:</span>
+                  {(
+                    [
+                      { id: "OUTSIDE_LEG", label: "Outside Leg" },
+                      { id: "IN_LINE", label: "In Line" },
+                      { id: "OUTSIDE_OFF", label: "Outside Off" },
+                    ] as const
+                  ).map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => setDrsStepPitching(opt.id)}
+                      className={`rounded-lg border px-2.5 py-1 font-bold ${
+                        drsStepPitching === opt.id
+                          ? opt.id === "OUTSIDE_LEG"
+                            ? "border-emerald-400 bg-emerald-500/20 text-emerald-100"
+                            : "border-rose-400 bg-rose-500/20 text-rose-100"
+                          : "border-slate-700 bg-slate-950 text-slate-300"
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="w-16 font-bold text-slate-400">Impact:</span>
+                  {(
+                    [
+                      { id: "IN_LINE", label: "In Line" },
+                      { id: "OUTSIDE_OFF", label: "Outside Off" },
+                      { id: "OUTSIDE_LEG", label: "Outside Leg" },
+                    ] as const
+                  ).map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => setDrsStepImpact(opt.id)}
+                      className={`rounded-lg border px-2.5 py-1 font-bold ${
+                        drsStepImpact === opt.id
+                          ? opt.id === "OUTSIDE_LEG"
+                            ? "border-emerald-400 bg-emerald-500/20 text-emerald-100"
+                            : "border-rose-400 bg-rose-500/20 text-rose-100"
+                          : "border-slate-700 bg-slate-950 text-slate-300"
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                  <label className="ml-2 inline-flex items-center gap-1.5 text-slate-300">
+                    <input
+                      type="checkbox"
+                      checked={!drsStepShotOffered}
+                      onChange={(e) => setDrsStepShotOffered(!e.target.checked)}
+                    />
+                    No Shot Offered
+                  </label>
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="w-16 font-bold text-slate-400">Wickets:</span>
+                  {(
+                    [
+                      { id: "HITTING", label: "Hitting" },
+                      { id: "UMPIRES_CALL", label: "Umpire's Call" },
+                      { id: "MISSING", label: "Missing" },
+                    ] as const
+                  ).map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => setDrsStepWickets(opt.id)}
+                      className={`rounded-lg border px-2.5 py-1 font-bold ${
+                        drsStepWickets === opt.id
+                          ? opt.id === "HITTING"
+                            ? "border-rose-400 bg-rose-500/20 text-rose-100"
+                            : opt.id === "UMPIRES_CALL"
+                              ? "border-amber-400 bg-amber-500/20 text-amber-100"
+                              : "border-emerald-400 bg-emerald-500/20 text-emerald-100"
+                          : "border-slate-700 bg-slate-950 text-slate-300"
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div className="flex flex-wrap gap-2 pt-1">
+              <button
+                type="button"
+                disabled={publishingDrsStep}
+                onClick={() =>
+                  void publishDrs({
+                    ...draftReview,
+                    finalVerdict: liveVerdict,
+                    updatedAt: Date.now(),
+                  })
+                }
+                className="min-h-[40px] rounded-xl bg-sky-500 px-3.5 text-xs font-black text-slate-950 hover:bg-sky-400 disabled:opacity-50"
+              >
+                {publishingDrsStep ? "Publishing..." : "Publish to User Portal"}
+              </button>
+              <button
+                type="button"
+                disabled={publishingDrsStep}
+                onClick={() => void publishDrs(null)}
+                className="min-h-[40px] rounded-xl border border-slate-700 bg-slate-950 px-3 text-xs font-bold text-slate-300 hover:text-white disabled:opacity-50"
+              >
+                Clear DRS Overlay
+              </button>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* Concussion Substitute (ICC 1.2.7) & Team News Quick Tools */}
       <div className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-2">

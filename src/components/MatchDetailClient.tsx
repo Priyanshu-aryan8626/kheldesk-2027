@@ -79,6 +79,7 @@ import {
 } from "@/types/matches";
 import { TradeBannerDoc } from "@/types/ipl";
 import { PortalNavMenu } from "@/components/PortalNavMenu";
+import { DrsBallTrackingOverlay } from "@/components/DrsBallTrackingOverlay";
 import { SeasonCountdownBanner } from "@/components/SeasonCountdownBanner";
 import { TradeSpotlightBanner } from "@/components/TradeSpotlightBanner";
 import {
@@ -2648,21 +2649,39 @@ export function MatchDetailClient() {
               targetOverride: strip?.targetRuns,
             });
             const isActiveChase = Boolean(activeChaseMetrics);
-            const strikerStats = activeInn?.batting.find(
-              (b) =>
-                b.name.toLowerCase() ===
-                (strip?.strikerName ?? "").trim().toLowerCase()
-            );
-            const nonStrikerStats = activeInn?.batting.find(
-              (b) =>
-                b.name.toLowerCase() ===
-                (strip?.nonStrikerName ?? "").trim().toLowerCase()
-            );
-            const bowlerStats = (activeInn?.bowling ?? []).find(
-              (bw) =>
-                bw.name.toLowerCase() ===
-                (strip?.bowlerName ?? "").trim().toLowerCase()
-            );
+            const findBatLine = (name?: string) => {
+              const target = (name ?? "").trim();
+              if (!target || !activeInn) return undefined;
+              const lower = target.toLowerCase();
+              return (
+                activeInn.batting.find(
+                  (b) => b.name.trim().toLowerCase() === lower
+                ) ??
+                activeInn.batting.find((b) => isSameCricketer(b.name, target))
+              );
+            };
+            const findBowlLine = (name?: string) => {
+              const target = (name ?? "").trim();
+              if (!target || !activeInn) return undefined;
+              const lower = target.toLowerCase();
+              return (
+                (activeInn.bowling ?? []).find(
+                  (bw) => bw.name.trim().toLowerCase() === lower
+                ) ??
+                (activeInn.bowling ?? []).find((bw) =>
+                  isSameCricketer(bw.name, target)
+                )
+              );
+            };
+            const strikerStats = findBatLine(strip?.strikerName);
+            const nonStrikerStats = findBatLine(strip?.nonStrikerName);
+            const bowlerStats = findBowlLine(strip?.bowlerName);
+            const formatBatSr = (runs: number, balls: number) =>
+              balls > 0 ? ((runs / balls) * 100).toFixed(1) : "0.0";
+            const formatBowlEcon = (runs: number, overs: string) => {
+              const balls = oversStringToTotalBalls(overs);
+              return balls > 0 ? ((runs * 6) / balls).toFixed(2) : "0.00";
+            };
             const hasStrip = Boolean(
               strip?.strikerName ||
                 strip?.nonStrikerName ||
@@ -2714,6 +2733,7 @@ export function MatchDetailClient() {
                   teamBCode={match.teamBCode}
                   drsNowMs={drsNowMs}
                 />
+                <DrsBallTrackingOverlay review={match.drsReviewDetail} />
                 <ThirdUmpireBroadcastBanner review={match.thirdUmpireReview} />
                 {(match.concussionSubstitutes?.length ?? 0) > 0 && (
                   <div className="space-y-1.5 rounded-2xl border border-amber-500/40 bg-amber-950/25 p-3">
@@ -2818,7 +2838,7 @@ export function MatchDetailClient() {
                   ) : (
                     <div className="mt-3 space-y-3">
                       <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-                        <div className="flex items-center gap-2.5 rounded-xl border border-emerald-500/30 bg-emerald-950/20 p-3">
+                        <div className="flex min-w-0 items-center gap-2.5 overflow-x-hidden rounded-xl border border-emerald-500/30 bg-emerald-950/20 p-3">
                           <MatchPlayerAvatar
                             name={strip?.strikerName}
                             avatarUrl={playerAvatars.resolve(strip?.strikerName)}
@@ -2833,15 +2853,27 @@ export function MatchDetailClient() {
                               <span className="truncate text-sm font-black text-white">
                                 {strip?.strikerName || "—"}
                               </span>
-                              {strikerStats && (
+                              {strip?.strikerName && (
                                 <span className="shrink-0 font-mono text-xs font-extrabold text-emerald-200">
-                                  {strikerStats.runs}({strikerStats.balls})
+                                  {strikerStats?.runs ?? 0} (
+                                  {strikerStats?.balls ?? 0})
                                 </span>
                               )}
                             </div>
+                            {strip?.strikerName && (
+                              <div className="mt-1 truncate font-mono text-[10px] font-semibold text-emerald-300/85">
+                                SR{" "}
+                                {formatBatSr(
+                                  strikerStats?.runs ?? 0,
+                                  strikerStats?.balls ?? 0
+                                )}{" "}
+                                • 4s: {strikerStats?.fours ?? 0} • 6s:{" "}
+                                {strikerStats?.sixes ?? 0}
+                              </div>
+                            )}
                           </div>
                         </div>
-                        <div className="flex items-center gap-2.5 rounded-xl border border-slate-800 bg-slate-950/75 p-3">
+                        <div className="flex min-w-0 items-center gap-2.5 overflow-x-hidden rounded-xl border border-slate-800 bg-slate-950/75 p-3">
                           <MatchPlayerAvatar
                             name={strip?.nonStrikerName}
                             avatarUrl={playerAvatars.resolve(strip?.nonStrikerName)}
@@ -2856,15 +2888,27 @@ export function MatchDetailClient() {
                               <span className="truncate text-sm font-bold text-slate-200">
                                 {strip?.nonStrikerName || "—"}
                               </span>
-                              {nonStrikerStats && (
+                              {strip?.nonStrikerName && (
                                 <span className="shrink-0 font-mono text-xs font-bold text-slate-300">
-                                  {nonStrikerStats.runs}({nonStrikerStats.balls})
+                                  {nonStrikerStats?.runs ?? 0} (
+                                  {nonStrikerStats?.balls ?? 0})
                                 </span>
                               )}
                             </div>
+                            {strip?.nonStrikerName && (
+                              <div className="mt-1 truncate font-mono text-[10px] font-semibold text-slate-400">
+                                SR{" "}
+                                {formatBatSr(
+                                  nonStrikerStats?.runs ?? 0,
+                                  nonStrikerStats?.balls ?? 0
+                                )}{" "}
+                                • 4s: {nonStrikerStats?.fours ?? 0} • 6s:{" "}
+                                {nonStrikerStats?.sixes ?? 0}
+                              </div>
+                            )}
                           </div>
                         </div>
-                        <div className="flex items-center gap-2.5 rounded-xl border border-sky-500/30 bg-sky-950/20 p-3">
+                        <div className="flex min-w-0 items-center gap-2.5 overflow-x-hidden rounded-xl border border-sky-500/30 bg-sky-950/20 p-3">
                           <MatchPlayerAvatar
                             name={strip?.bowlerName}
                             avatarUrl={playerAvatars.resolve(strip?.bowlerName)}
@@ -2879,30 +2923,40 @@ export function MatchDetailClient() {
                               <span className="truncate text-sm font-black text-white">
                                 {strip?.bowlerName || "—"}
                               </span>
-                              {bowlerStats && (
+                              {strip?.bowlerName && (
                                 <div className="flex shrink-0 items-center gap-1.5 font-mono text-xs font-extrabold text-sky-200">
                                   <span>
-                                    {bowlerStats.wickets}-{bowlerStats.runs} (
-                                    {bowlerStats.overs})
+                                    {bowlerStats?.overs ?? "0.0"}-
+                                    {bowlerStats?.runs ?? 0}-
+                                    {bowlerStats?.wickets ?? 0}
                                   </span>
-                                  {bowlerStats.maidens > 0 && (
+                                  {(bowlerStats?.maidens ?? 0) > 0 && (
                                     <span className="text-[11px] font-bold text-slate-300">
-                                      {bowlerStats.maidens}M
+                                      {bowlerStats?.maidens}M
                                     </span>
                                   )}
-                                  {(bowlerStats.wicketMaidens ?? 0) > 0 && (
+                                  {(bowlerStats?.wicketMaidens ?? 0) > 0 && (
                                     <span
-                                      title={`${bowlerStats.wicketMaidens} wicket maiden${bowlerStats.wicketMaidens === 1 ? "" : "s"}`}
+                                      title={`${bowlerStats?.wicketMaidens} wicket maiden${bowlerStats?.wicketMaidens === 1 ? "" : "s"}`}
                                       className="inline-flex items-center rounded bg-amber-500/20 px-1 py-0.5 text-[9px] font-black uppercase text-amber-300 ring-1 ring-amber-400/35"
                                     >
-                                      {(bowlerStats.wicketMaidens ?? 0) > 1
-                                        ? `${bowlerStats.wicketMaidens}WM`
+                                      {(bowlerStats?.wicketMaidens ?? 0) > 1
+                                        ? `${bowlerStats?.wicketMaidens}WM`
                                         : "WM"}
                                     </span>
                                   )}
                                 </div>
                               )}
                             </div>
+                            {strip?.bowlerName && (
+                              <div className="mt-1 truncate font-mono text-[10px] font-semibold text-sky-300/85">
+                                Econ{" "}
+                                {formatBowlEcon(
+                                  bowlerStats?.runs ?? 0,
+                                  bowlerStats?.overs ?? "0.0"
+                                )}
+                              </div>
+                            )}
                           </div>
                         </div>
                       </div>
