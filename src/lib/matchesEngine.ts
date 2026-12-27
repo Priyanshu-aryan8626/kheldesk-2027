@@ -8430,6 +8430,12 @@ export async function triggerLiveDrsReview(
   return event;
 }
 
+export function getDrsAllowanceForFormat(format?: CricketFormat | string): number {
+  const f = (format ?? "").trim().toUpperCase();
+  if (f === "TEST") return 3;
+  return 2;
+}
+
 export async function resolveLiveDrsReview(
   db: Firestore,
   matchId: string,
@@ -8463,21 +8469,34 @@ export async function resolveLiveDrsReview(
   const reviewRetained =
     params.outcome === "OVERTURNED" || params.outcome === "UMPIRES_CALL";
 
-  const currentDrs = match.drsReviews ?? {
-    teamA: 2,
-    teamB: 2,
-    totalPerTeam: 2,
+  const formatQuota = getDrsAllowanceForFormat(match.format);
+  const innIdx = Math.max(0, (match.innings?.length ?? 1) - 1);
+  const innKey = String(innIdx);
+  const existingByInnings = match.drsReviews?.byInnings ?? {};
+  const currentInnBucket = existingByInnings[innKey] ?? {
+    teamA: formatQuota,
+    teamB: formatQuota,
+    totalPerTeam: formatQuota,
   };
-  const nextDrsReviews: MatchDrsReviews = {
+  const nextInnBucket = {
     teamA:
       !reviewRetained && active.teamSide === "A"
-        ? Math.max(0, currentDrs.teamA - 1)
-        : currentDrs.teamA,
+        ? Math.max(0, currentInnBucket.teamA - 1)
+        : currentInnBucket.teamA,
     teamB:
       !reviewRetained && active.teamSide === "B"
-        ? Math.max(0, currentDrs.teamB - 1)
-        : currentDrs.teamB,
-    totalPerTeam: currentDrs.totalPerTeam ?? 2,
+        ? Math.max(0, currentInnBucket.teamB - 1)
+        : currentInnBucket.teamB,
+    totalPerTeam: currentInnBucket.totalPerTeam || formatQuota,
+  };
+  const nextDrsReviews: MatchDrsReviews = {
+    teamA: nextInnBucket.teamA,
+    teamB: nextInnBucket.teamB,
+    totalPerTeam: nextInnBucket.totalPerTeam,
+    byInnings: {
+      ...existingByInnings,
+      [innKey]: nextInnBucket,
+    },
   };
 
   const resolvedEvent: MatchDrsReviewEvent = {

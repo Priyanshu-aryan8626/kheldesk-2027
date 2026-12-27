@@ -232,6 +232,41 @@ export function SeriesDetailClient() {
     [effectiveMatches, nowMs]
   );
 
+  const seriesTally = useMemo(() => {
+    const completed = seriesMatches.filter(
+      (m) => resolveEffectiveMatchStatus(m, nowMs) === "COMPLETED"
+    );
+    if (completed.length === 0) return null;
+    const teamA = completed[0].teamACode;
+    const teamB = completed[0].teamBCode;
+    const teamAName = completed[0].teamAName.toLowerCase();
+    const teamBName = completed[0].teamBName.toLowerCase();
+    let winsA = 0;
+    let winsB = 0;
+    let draws = 0;
+    for (const m of completed) {
+      const res = (m.resultSummary ?? "").toLowerCase();
+      if (/drawn|draw|no result|abandoned|tied/.test(res)) {
+        draws += 1;
+      } else if (res.includes(teamAName) || res.includes(teamA.toLowerCase())) {
+        winsA += 1;
+      } else if (res.includes(teamBName) || res.includes(teamB.toLowerCase())) {
+        winsB += 1;
+      }
+    }
+    return {
+      teamA,
+      teamB,
+      winsA,
+      winsB,
+      draws,
+      label:
+        draws > 0
+          ? `${teamA} ${winsA}–${winsB}–${draws} ${teamB} (W-L-D)`
+          : `${teamA} ${winsA}–${winsB} ${teamB}`,
+    };
+  }, [seriesMatches, nowMs]);
+
   const seriesTitle =
     (seriesMatches[0] ? resolveCanonicalTour(seriesMatches[0]).tourLabel : "") ||
     (activeTourKey === "sl-in-ind-2026"
@@ -292,6 +327,11 @@ export function SeriesDetailClient() {
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2 text-xs">
+            {seriesTally && (
+              <span className="rounded-xl border border-emerald-400/50 bg-emerald-500/15 px-3 py-1.5 font-mono font-black text-emerald-200">
+                {seriesTally.label}
+              </span>
+            )}
             <span className="rounded-xl border border-slate-700 bg-slate-950/75 px-3 py-1.5 font-bold text-slate-200">
               Completed:{" "}
               {

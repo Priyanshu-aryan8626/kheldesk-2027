@@ -68,6 +68,7 @@ import {
   formatDismissalDisplay,
   formatDismissalLine,
   formatTossSummaryText,
+  getDrsAllowanceForFormat,
   getFormatProjectionConfig,
   getMatchSeriesSlug,
   getMaxInningsOvers,
@@ -11345,20 +11346,50 @@ export function AdminMatchesDeskClient() {
         return (
           <div className="mt-6 space-y-3 rounded-2xl border border-sky-500/35 bg-slate-900/75 p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="text-xs font-black uppercase tracking-wider text-sky-300">
-                DRS Stepper — UltraEdge &amp; Ball Tracking
-              </h3>
-              <span
-                className={`rounded-lg border px-2.5 py-0.5 text-[11px] font-black uppercase ${
-                  liveVerdict === "OUT"
-                    ? "border-rose-400/60 bg-rose-500/20 text-rose-200"
-                    : liveVerdict === "NOT_OUT"
-                      ? "border-emerald-400/60 bg-emerald-500/20 text-emerald-200"
-                      : "border-amber-400/60 bg-amber-500/20 text-amber-200"
-                }`}
-              >
-                Verdict: {liveVerdict === "NOT_OUT" ? "NOT OUT" : liveVerdict}
-              </span>
+              <div>
+                <h3 className="text-xs font-black uppercase tracking-wider text-sky-300">
+                  Third Umpire &amp; DRS Stepper — UltraEdge &amp; Ball Tracking
+                </h3>
+                <p className="text-[10px] text-slate-400">
+                  Per-innings quota ({selectedMatch.format}):{" "}
+                  <strong className="text-slate-200">
+                    {getDrsAllowanceForFormat(selectedMatch.format)} reviews/team
+                  </strong>{" "}
+                  • {selectedMatch.teamACode}: {drsReviews.teamA} left •{" "}
+                  {selectedMatch.teamBCode}: {drsReviews.teamB} left
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const quota = getDrsAllowanceForFormat(selectedMatch.format);
+                    setDrsReviews({
+                      teamA: quota,
+                      teamB: quota,
+                      totalPerTeam: quota,
+                    });
+                    setNotice({
+                      kind: "success",
+                      text: `Reset per-innings DRS reviews to ${quota} per team (${selectedMatch.format}). Click "Save Live" to persist.`,
+                    });
+                  }}
+                  className="rounded-lg border border-slate-700 bg-slate-950 px-2 py-0.5 text-[10px] font-bold text-slate-300 hover:text-white"
+                >
+                  Reset Inn Reviews
+                </button>
+                <span
+                  className={`rounded-lg border px-2.5 py-0.5 text-[11px] font-black uppercase ${
+                    liveVerdict === "OUT"
+                      ? "border-rose-400/60 bg-rose-500/20 text-rose-200"
+                      : liveVerdict === "NOT_OUT"
+                        ? "border-emerald-400/60 bg-emerald-500/20 text-emerald-200"
+                        : "border-amber-400/60 bg-amber-500/20 text-amber-200"
+                  }`}
+                >
+                  Verdict: {liveVerdict === "NOT_OUT" ? "NOT OUT" : liveVerdict}
+                </span>
+              </div>
             </div>
 
             <div className="flex flex-wrap gap-2">

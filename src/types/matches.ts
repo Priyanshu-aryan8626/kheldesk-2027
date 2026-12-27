@@ -263,6 +263,10 @@ export interface MatchDrsReviews {
   teamA: number;
   teamB: number;
   totalPerTeam?: number;
+  byInnings?: Record<
+    string,
+    { teamA: number; teamB: number; totalPerTeam: number }
+  >;
 }
 
 export type MatchDrsStatus =

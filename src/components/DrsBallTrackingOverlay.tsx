@@ -23,7 +23,47 @@ export function DrsBallTrackingOverlay({
   review: MatchDrsReview | null | undefined;
   onClear?: () => void;
 }) {
+  const [dismissedAt, setDismissedAt] = React.useState<number | null>(null);
+  const [expiredAt, setExpiredAt] = React.useState<number | null>(null);
+
+  const reviewUpdatedAt = review?.updatedAt ?? null;
+
+  // Bounded lifetime: auto-expire after 60s so no overlay lingers indefinitely
+  React.useEffect(() => {
+    if (!reviewUpdatedAt) return;
+    const timer = window.setTimeout(() => {
+      setExpiredAt(reviewUpdatedAt);
+    }, 60_000);
+    return () => window.clearTimeout(timer);
+  }, [reviewUpdatedAt]);
+
   if (!review) return null;
+
+  const isHidden =
+    dismissedAt === review.updatedAt || expiredAt === review.updatedAt;
+  if (isHidden) {
+    return (
+      <div className="flex items-center justify-between rounded-xl border border-slate-800 bg-slate-950/70 px-3 py-1.5 text-[11px] text-slate-400">
+        <span>
+          Last DRS:{" "}
+          <strong className="text-slate-200">
+            {review.reviewType === "CAUGHT_BEHIND" ? "UltraEdge" : "LBW"} —{" "}
+            {review.finalVerdict === "NOT_OUT" ? "NOT OUT" : review.finalVerdict}
+          </strong>
+        </span>
+        <button
+          type="button"
+          onClick={() => {
+            setDismissedAt(null);
+            setExpiredAt(null);
+          }}
+          className="rounded border border-sky-500/40 bg-sky-500/15 px-2 py-0.5 text-[10px] font-bold text-sky-200 hover:bg-sky-500/25"
+        >
+          Replay DRS
+        </button>
+      </div>
+    );
+  }
 
   const isCaughtBehind = review.reviewType === "CAUGHT_BEHIND";
   const hasSpike =
@@ -98,13 +138,21 @@ export function DrsBallTrackingOverlay({
           >
             {review.finalVerdict === "NOT_OUT" ? "NOT OUT" : review.finalVerdict}
           </span>
-          {onClear && (
+          {onClear ? (
             <button
               type="button"
               onClick={onClear}
               className="rounded-lg border border-slate-700 bg-slate-900 px-2 py-0.5 text-[10px] font-bold text-slate-300 hover:text-white"
             >
               Close
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setDismissedAt(review.updatedAt)}
+              className="rounded-lg border border-slate-700 bg-slate-900 px-2 py-0.5 text-[10px] font-bold text-slate-300 hover:text-white"
+            >
+              Dismiss
             </button>
           )}
         </div>
