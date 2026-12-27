@@ -1898,9 +1898,24 @@ export function MatchDetailClient() {
     return computePlayingXIChanges(match, previousMatchInSeries);
   }, [match, previousMatchInSeries]);
 
-  const effectiveStatus = match
+  const effectiveStatusRaw = match
     ? resolveEffectiveMatchStatus(match, nowMs)
     : "UPCOMING";
+  const defensiveChaseWon = Boolean(
+    match &&
+      match.format !== "Test" &&
+      match.innings.length >= 2 &&
+      match.innings[0] &&
+      match.innings[1] &&
+      (match.innings[0].wickets >= 10 ||
+        /complete|declared/i.test(match.innings[0].note ?? "") ||
+        (() => {
+          const maxOv = getMaxInningsOvers(match.format, match.oversPerInnings);
+          return maxOv > 0 && oversStringToTotalBalls(match.innings[0].overs) >= maxOv * 6;
+        })()) &&
+      match.innings[1].runs >= match.innings[0].runs + 1
+  );
+  const effectiveStatus = defensiveChaseWon ? "COMPLETED" : effectiveStatusRaw;
   const isLive = effectiveStatus === "LIVE";
   const isCompleted = effectiveStatus === "COMPLETED";
   const isIndia = match ? isIndiaCricketMatch(match) : false;
@@ -2266,10 +2281,10 @@ export function MatchDetailClient() {
               const inn1 = visibleInnings[0];
               const inn2 = visibleInnings[1];
               const chaseTarget =
-                match.liveStrip?.targetRuns && match.liveStrip.targetRuns > 0
-                  ? match.liveStrip.targetRuns
-                  : inn1 && inn2
-                    ? inn1.runs + 1
+                inn1 && inn2
+                  ? Math.max(1, Math.round(inn1.runs || 0) + 1)
+                  : match.liveStrip?.targetRuns && match.liveStrip.targetRuns > 0
+                    ? match.liveStrip.targetRuns
                     : 0;
               const inn1Balls = inn1 ? oversStringToTotalBalls(inn1.overs) : 0;
               const isInn1Complete = Boolean(
@@ -2303,7 +2318,11 @@ export function MatchDetailClient() {
                   ? ((runsNeeded * 6) / ballsRemaining).toFixed(2)
                   : match.liveStrip?.requiredRunRate || "0.00";
               const victoryText =
-                match.resultSummary || match.liveStrip?.completedMatchSummary;
+                match.resultSummary ||
+                match.liveStrip?.completedMatchSummary ||
+                (defensiveChaseWon && inn2
+                  ? `${inn2.battingTeamName || inn2.battingTeamCode} won by ${Math.max(1, 10 - inn2.wickets)} wicket${10 - inn2.wickets === 1 ? "" : "s"}`
+                  : "");
 
               return (
                 <>

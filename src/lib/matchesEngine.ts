@@ -8085,12 +8085,12 @@ export function applyLiveBallToMatchState(
     };
     nextCommentary = [breakEntry, ...nextCommentary].slice(0, 80);
   } else if (safeIdx === 1) {
-    const chaseTarget =
-      preTargetRuns > 0
+    // Authoritative target is always Innings 1 runs + 1 when Innings 1 exists
+    const chaseTarget = list[0]
+      ? Math.max(1, Math.round(list[0].runs || 0) + 1)
+      : preTargetRuns > 0
         ? preTargetRuns
-        : list[0]
-          ? list[0].runs + 1
-          : 0;
+        : 0;
     const ballsRemaining =
       maxInningsBalls > 0 ? Math.max(0, maxInningsBalls - nextLegalBalls) : 0;
     const runsNeeded =
