@@ -43,10 +43,12 @@ import {
 } from "@/lib/imageCompressor";
 import {
   applyLiveBallToMatchState,
+  autoRecalculateDlsFromOvers,
   BallOutcomeToken,
   buildMatchComparisonGraphs,
   buildMatchPlayerAvatarLookup,
   buildProjectedScoreLadder,
+  calculateDlsRevisedTarget,
   clearActiveDrsReview,
   clearMatchCelebration,
   clearMatchExternalCommentary,
@@ -128,6 +130,7 @@ import {
   LiveScoringMode,
   MatchConcussionSubstitute,
   MatchDrsReview,
+  MatchWeatherStatus,
   MatchBatterLine,
   MatchBowlerLine,
   MatchCelebrationEvent,
@@ -666,6 +669,17 @@ export function AdminMatchesDeskClient() {
   const [drsStepWickets, setDrsStepWickets] =
     useState<MatchDrsReview["wickets"]>(null);
   const [publishingDrsStep, setPublishingDrsStep] = useState(false);
+  const [dlsEnabled, setDlsEnabled] = useState(false);
+  const [dlsWeatherStatus, setDlsWeatherStatus] =
+    useState<MatchWeatherStatus>("NONE");
+  const [dlsG50, setDlsG50] = useState("245");
+  const [dlsR1, setDlsR1] = useState("100");
+  const [dlsR2, setDlsR2] = useState("100");
+  const [dlsRevisedOvers, setDlsRevisedOvers] = useState("");
+  const [dlsPpOverride, setDlsPpOverride] = useState("");
+  const [dlsParScore, setDlsParScore] = useState("");
+  const [dlsRevisedTarget, setDlsRevisedTarget] = useState("");
+  const [savingDls, setSavingDls] = useState(false);
   const [concTeamSide, setConcTeamSide] = useState<"A" | "B">("A");
   const [concReplacedName, setConcReplacedName] = useState("");
   const [concReplacementName, setConcReplacementName] = useState("");
@@ -1194,6 +1208,7 @@ export function AdminMatchesDeskClient() {
         celebrationHistory: selectedMatch.celebrationHistory ?? [],
         celebrationDismissAfterBalls: celDismissAfterBalls,
         activeDrs: selectedMatch.activeDrs ?? null,
+        dls: selectedMatch.dls ?? null,
         teamACode: selectedMatch.teamACode,
         teamAName: selectedMatch.teamAName,
         teamBCode: selectedMatch.teamBCode,
@@ -11634,6 +11649,191 @@ export function AdminMatchesDeskClient() {
           </div>
         );
       })()}
+
+      {/* DLS & Fractional Powerplay Panel */}
+      {selectedMatch && (
+        <div className="mt-6 space-y-3 rounded-2xl border border-cyan-500/35 bg-slate-900/75 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-xs font-black uppercase tracking-wider text-cyan-300">
+              DLS &amp; Rain Interruption (Decimal Powerplay e.g. 2.3 / 3.3)
+            </h3>
+            <label className="inline-flex items-center gap-2 text-xs font-bold text-slate-200">
+              <input
+                type="checkbox"
+                checked={dlsEnabled}
+                onChange={(e) => setDlsEnabled(e.target.checked)}
+              />
+              DLS Active
+            </label>
+          </div>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            <select
+              value={dlsWeatherStatus}
+              onChange={(e) =>
+                setDlsWeatherStatus(e.target.value as MatchWeatherStatus)
+              }
+              className="col-span-2 min-h-[38px] rounded-xl border border-slate-700 bg-slate-950 px-2.5 text-xs text-white sm:col-span-1"
+            >
+              <option value="NONE">Weather: Clear</option>
+              <option value="RAIN_STOPPAGE">Rain Stoppage</option>
+              <option value="WEATHER_DELAY">Weather Delay</option>
+              <option value="TOSS_DELAYED_RAIN">Toss Delayed — Rain</option>
+              <option value="TOSS_DELAYED_WET_OUTFIELD">
+                Toss Delayed — Wet Outfield
+              </option>
+              <option value="MATCH_DELAYED_WET_OUTFIELD">
+                Match Delayed — Wet Outfield
+              </option>
+            </select>
+            <input
+              type="text"
+              value={dlsG50}
+              onChange={(e) => setDlsG50(e.target.value)}
+              placeholder="G50 (245/200)"
+              className="min-h-[38px] rounded-xl border border-slate-700 bg-slate-950 px-2.5 text-xs text-white"
+            />
+            <input
+              type="text"
+              value={dlsR1}
+              onChange={(e) => setDlsR1(e.target.value)}
+              placeholder="R1 % (e.g. 100)"
+              className="min-h-[38px] rounded-xl border border-slate-700 bg-slate-950 px-2.5 text-xs text-white"
+            />
+            <input
+              type="text"
+              value={dlsR2}
+              onChange={(e) => setDlsR2(e.target.value)}
+              placeholder="R2 % (e.g. 68.4)"
+              className="min-h-[38px] rounded-xl border border-slate-700 bg-slate-950 px-2.5 text-xs text-white"
+            />
+            <input
+              type="text"
+              value={dlsRevisedOvers}
+              onChange={(e) => setDlsRevisedOvers(e.target.value)}
+              placeholder="Rev Overs (12.0)"
+              className="min-h-[38px] rounded-xl border border-slate-700 bg-slate-950 px-2.5 text-xs text-white"
+            />
+            <input
+              type="text"
+              value={dlsPpOverride}
+              onChange={(e) => setDlsPpOverride(e.target.value)}
+              placeholder="PP Over (2.3 / 3.3)"
+              className="min-h-[38px] rounded-xl border border-slate-700 bg-slate-950 px-2.5 text-xs text-white"
+            />
+            <input
+              type="text"
+              value={dlsParScore}
+              onChange={(e) => setDlsParScore(e.target.value)}
+              placeholder="Par Score"
+              className="min-h-[38px] rounded-xl border border-slate-700 bg-slate-950 px-2.5 text-xs text-white"
+            />
+            <input
+              type="text"
+              value={dlsRevisedTarget}
+              onChange={(e) => setDlsRevisedTarget(e.target.value)}
+              placeholder="Revised Target"
+              className="min-h-[38px] rounded-xl border border-slate-700 bg-slate-950 px-2.5 text-xs text-white"
+            />
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                const inn1Runs = scoreInnings[0]?.runs ?? 0;
+                const calc = calculateDlsRevisedTarget({
+                  team1Runs: inn1Runs,
+                  g50: Number(dlsG50) || 245,
+                  r1Pct: Number(dlsR1) || 100,
+                  r2Pct: Number(dlsR2) || 100,
+                });
+                setDlsParScore(String(calc.parScore));
+                setDlsRevisedTarget(String(calc.revisedTarget));
+                setNotice({
+                  kind: "success",
+                  text: `DLS calculated: Par ${calc.parScore}, Revised Target ${calc.revisedTarget}. Click "Save DLS" to publish.`,
+                });
+              }}
+              className="min-h-[38px] rounded-xl border border-cyan-400/50 bg-cyan-500/20 px-3 text-xs font-bold text-cyan-100 hover:bg-cyan-500/30"
+            >
+              Calculate DLS Target
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                const inn1Runs = scoreInnings[0]?.runs ?? 0;
+                const auto = autoRecalculateDlsFromOvers({
+                  format: selectedMatch.format,
+                  team1Runs: inn1Runs,
+                  revisedOversStr: dlsRevisedOvers || "16.0",
+                  wicketsLost: scoreInnings[1]?.wickets ?? 0,
+                  isWomen: selectedMatch.gender === "WOMEN",
+                });
+                setDlsG50(String(auto.g50));
+                setDlsR1(String(auto.r1Pct));
+                setDlsR2(String(auto.r2Pct));
+                setDlsParScore(String(auto.parScore));
+                setDlsRevisedTarget(String(auto.revisedTarget));
+                setDlsEnabled(true);
+                setNotice({
+                  kind: "success",
+                  text: `Auto-Calc DLS: R1 ${auto.r1Pct}%, R2 ${auto.r2Pct}%, Par ${auto.parScore}, Target ${auto.revisedTarget}. Click "Save DLS".`,
+                });
+              }}
+              className="min-h-[38px] rounded-xl border border-amber-400/50 bg-amber-500/20 px-3 text-xs font-bold text-amber-100 hover:bg-amber-500/30"
+            >
+              Auto-Calc DLS
+            </button>
+            <button
+              type="button"
+              disabled={savingDls}
+              onClick={() => {
+                if (!db) return;
+                setSavingDls(true);
+                void saveMatchLiveCenter(db, selectedMatch.id, {
+                  dls: {
+                    dlsEnabled,
+                    weatherStatus: dlsWeatherStatus,
+                    g50: Number(dlsG50) || (selectedMatch.gender === "WOMEN" ? 200 : 245),
+                    innings1ResourcesPct: Number(dlsR1) || 100,
+                    innings2ResourcesPct: Number(dlsR2) || 100,
+                    ...(dlsParScore.trim()
+                      ? { parScore: Number(dlsParScore) }
+                      : {}),
+                    ...(dlsRevisedTarget.trim()
+                      ? { revisedTarget: Number(dlsRevisedTarget) }
+                      : {}),
+                    ...(dlsRevisedOvers.trim()
+                      ? { revisedOvers: dlsRevisedOvers.trim() }
+                      : {}),
+                    ...(dlsPpOverride.trim()
+                      ? { powerplayOversOverride: dlsPpOverride.trim() }
+                      : {}),
+                  },
+                })
+                  .then(() => {
+                    setNotice({
+                      kind: "success",
+                      text: `Saved DLS state (${dlsEnabled ? "ACTIVE" : "OFF"}).`,
+                    });
+                  })
+                  .catch((err) => {
+                    setNotice({
+                      kind: "error",
+                      text:
+                        err instanceof Error
+                          ? err.message
+                          : "Failed to save DLS state.",
+                    });
+                  })
+                  .finally(() => setSavingDls(false));
+              }}
+              className="min-h-[38px] rounded-xl bg-cyan-500 px-3.5 text-xs font-black text-slate-950 hover:bg-cyan-400 disabled:opacity-50"
+            >
+              {savingDls ? "Saving..." : "Save DLS"}
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Concussion Substitute (ICC 1.2.7) & Team News Quick Tools */}
       <div className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-2">

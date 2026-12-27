@@ -28,7 +28,9 @@ import {
   MatchCommentaryKind,
   MatchConcussionSubstitute,
   MatchCustomPhaseRange,
+  MatchDlsState,
   MatchDrsDecision,
+  MatchWeatherStatus,
   MatchDrsReview,
   MatchDrsReviewEvent,
   MatchDrsReviews,
@@ -2066,10 +2068,133 @@ export function deriveFallOfWicketsFromInnings(
   }));
 }
 
+export function getDefaultPowerplayOvers(
+  format?: CricketFormat | string,
+  maxOvers?: number,
+  powerplayOversOverride?: string
+): string {
+  const overrideClean = (powerplayOversOverride ?? "").trim();
+  if (overrideClean && /^\d+(\.\d+)?$/.test(overrideClean)) {
+    const balls = oversStringToTotalBalls(overrideClean);
+    if (balls > 0) return totalBallsToOversString(balls);
+  }
+  const f = (format ?? "").trim().toUpperCase();
+  if (
+    f === "T20" ||
+    f === "T20I" ||
+    f === "IPL" ||
+    (typeof maxOvers === "number" && maxOvers > 0 && maxOvers <= 20)
+  ) {
+    return "6.0";
+  }
+  return "10.0";
+}
+
+export function estimateDlsResourcePct(
+  oversRemaining: number,
+  wicketsLost: number
+): number {
+  const w = Math.min(10, Math.max(0, Math.round(wicketsLost)));
+  if (w >= 10 || oversRemaining <= 0) return 0;
+  const maxWicketFactor = [1, 0.94, 0.87, 0.78, 0.67, 0.55, 0.42, 0.29, 0.17, 0.08, 0][w];
+  const baseCurve = 100 * (1 - Math.exp(-0.044 * Math.min(50, oversRemaining))) / (1 - Math.exp(-0.044 * 50));
+  return Math.round(Math.min(100, Math.max(0, baseCurve * maxWicketFactor)) * 10) / 10;
+}
+
+export function calculateDlsRevisedTarget(params: {
+  team1Runs: number;
+  g50: number;
+  r1Pct: number;
+  r2Pct: number;
+}): { parScore: number; revisedTarget: number } {
+  const s = Math.max(0, Number(params.team1Runs) || 0);
+  const g50 = Math.max(1, Number(params.g50) || 245);
+  const r1 = Math.max(0.1, Number(params.r1Pct) || 100);
+  const r2 = Math.max(0, Number(params.r2Pct) || 100);
+  const parRaw =
+    r2 < r1
+      ? s * (r2 / r1)
+      : r2 > r1
+        ? s + g50 * ((r2 - r1) / 100)
+        : s;
+  const parScore = Math.floor(parRaw);
+  return {
+    parScore,
+    revisedTarget: parScore + 1,
+  };
+}
+
+export function formatWeatherStatusLabel(
+  status?: MatchWeatherStatus | string
+): string {
+  switch (status) {
+    case "RAIN_STOPPAGE":
+      return "Rain Stoppage";
+    case "WEATHER_DELAY":
+      return "Weather Delay";
+    case "TOSS_DELAYED_RAIN":
+      return "Toss Delayed — Rain";
+    case "TOSS_DELAYED_WET_OUTFIELD":
+      return "Toss Delayed — Wet Outfield";
+    case "MATCH_DELAYED_WET_OUTFIELD":
+      return "Match Delayed — Wet Outfield";
+    default:
+      return "";
+  }
+}
+
+export function autoRecalculateDlsFromOvers(params: {
+  format?: CricketFormat | string;
+  team1Runs: number;
+  revisedOversStr: string;
+  wicketsLost?: number;
+  g50?: number;
+  isWomen?: boolean;
+}): {
+  r1Pct: number;
+  r2Pct: number;
+  parScore: number;
+  revisedTarget: number;
+  g50: number;
+} {
+  const defaultMax = getMaxInningsOvers(params.format) || 20;
+  const revBalls = oversStringToTotalBalls(params.revisedOversStr);
+  const revOversDec = revBalls > 0 ? revBalls / 6 : defaultMax;
+  const g50 =
+    params.g50 && params.g50 > 0
+      ? Math.round(params.g50)
+      : params.isWomen
+        ? 200
+        : 245;
+  const r1Pct = estimateDlsResourcePct(defaultMax, 0);
+  const r2Pct = estimateDlsResourcePct(revOversDec, params.wicketsLost ?? 0);
+  const calc = calculateDlsRevisedTarget({
+    team1Runs: params.team1Runs,
+    g50,
+    r1Pct,
+    r2Pct,
+  });
+  return { r1Pct, r2Pct, parScore: calc.parScore, revisedTarget: calc.revisedTarget, g50 };
+}
+
 export function derivePowerplaysFromInnings(
   innings: MatchInningsSnapshot,
-  checkpoints?: MatchCheckpoint[]
+  checkpoints?: MatchCheckpoint[],
+  options?: {
+    format?: CricketFormat | string;
+    maxOvers?: number;
+    powerplayOversOverride?: string;
+  }
 ): MatchPowerplayEntry[] {
+  const ppEndStr = getDefaultPowerplayOvers(
+    options?.format,
+    options?.maxOvers,
+    options?.powerplayOversOverride
+  );
+  const ppEndBalls = oversStringToTotalBalls(ppEndStr);
+  const ppEndDec = ppEndBalls / 6;
+  const ppRangeLabel = `0.1 - ${ppEndStr}`;
+
   const innIdx = Math.max(0, (innings.inningsNumber || 1) - 1);
   const matchingCps = (checkpoints ?? [])
     .filter((cp) => cp.inningsIndex === innIdx)
@@ -2086,14 +2211,14 @@ export function derivePowerplaysFromInnings(
     innings.runs > 0 ? Math.round(innings.runs) : batSum + extrasTotal;
 
   let mandatoryRuns: number | null = null;
-  if (cp10) {
+  if (cp10 && ppEndDec >= 10) {
     const parsed = Number.parseInt(cp10.teamScore.split(/[/-]/)[0] ?? "", 10);
     if (Number.isFinite(parsed)) {
       mandatoryRuns = Math.max(0, parsed);
     }
-  } else if (oversDec > 0 && oversDec <= 10) {
+  } else if (oversDec > 0 && oversDec <= ppEndDec) {
     mandatoryRuns = Math.max(0, effectiveRuns);
-  } else if (oversDec > 10 && effectiveRuns > 0) {
+  } else if (oversDec > ppEndDec && effectiveRuns > 0) {
     const existingMandatory = (innings.powerplays ?? []).find((pp) =>
       pp.label.toLowerCase().includes("mandatory")
     );
@@ -2104,7 +2229,7 @@ export function derivePowerplaysFromInnings(
     if (existingMandatory && !looksStalePlaceholder && existingMandatory.runs > 0) {
       mandatoryRuns = existingMandatory.runs;
     } else {
-      mandatoryRuns = Math.max(0, Math.round((effectiveRuns / oversDec) * 10));
+      mandatoryRuns = Math.max(0, Math.round((effectiveRuns / oversDec) * ppEndDec));
     }
   }
 
@@ -2122,7 +2247,7 @@ export function derivePowerplaysFromInnings(
   return [
     {
       label: "Mandatory",
-      overs: "0.1 - 10.0",
+      overs: ppRangeLabel,
       runs: mandatoryRuns,
     },
     ...otherPowerplays,
@@ -6167,6 +6292,7 @@ export async function saveMatchLiveCenter(
     teamBSquad?: MatchSquadMember[];
     concussionSubstitutes?: MatchConcussionSubstitute[];
     drsReviewDetail?: MatchDrsReview | null;
+    dls?: MatchDlsState | null;
   }
 ): Promise<void> {
   const payload: Record<string, unknown> = {
@@ -6511,6 +6637,10 @@ export async function saveMatchLiveCenter(
       : deleteField();
   }
 
+  if (params.dls !== undefined) {
+    payload.dls = params.dls ? { ...params.dls } : deleteField();
+  }
+
   await updateDoc(doc(db, "cricket_matches", matchId), payload);
 }
 
@@ -6657,6 +6787,7 @@ export interface ApplyLiveBallInput {
   format?: CricketFormat;
   oversPerInnings?: number;
   checkpoints?: MatchCheckpoint[];
+  dls?: MatchDlsState | null;
   autoSyncDerived?: {
     fow?: boolean;
     powerplays?: boolean;
@@ -7797,7 +7928,11 @@ export function applyLiveBallToMatchState(
     }
   }
   if (input.autoSyncDerived?.powerplays !== false) {
-    inn.powerplays = derivePowerplaysFromInnings(inn, input.checkpoints);
+    inn.powerplays = derivePowerplaysFromInnings(inn, input.checkpoints, {
+      format: input.format,
+      maxOvers: maxInningsOvers,
+      powerplayOversOverride: input.dls?.powerplayOversOverride,
+    });
   }
   if (input.autoSyncDerived?.partnerships !== false) {
     inn.partnerships = derivePartnershipsFromInnings(inn, extras, {
@@ -8085,12 +8220,17 @@ export function applyLiveBallToMatchState(
     };
     nextCommentary = [breakEntry, ...nextCommentary].slice(0, 80);
   } else if (safeIdx === 1) {
-    // Authoritative target is always Innings 1 runs + 1 when Innings 1 exists
-    const chaseTarget = list[0]
-      ? Math.max(1, Math.round(list[0].runs || 0) + 1)
-      : preTargetRuns > 0
-        ? preTargetRuns
-        : 0;
+    // When DLS is active with a revisedTarget, honor it; otherwise authoritative target is Innings 1 runs + 1
+    const chaseTarget =
+      input.dls?.dlsEnabled &&
+      typeof input.dls.revisedTarget === "number" &&
+      input.dls.revisedTarget > 0
+        ? Math.round(input.dls.revisedTarget)
+        : list[0]
+          ? Math.max(1, Math.round(list[0].runs || 0) + 1)
+          : preTargetRuns > 0
+            ? preTargetRuns
+            : 0;
     const ballsRemaining =
       maxInningsBalls > 0 ? Math.max(0, maxInningsBalls - nextLegalBalls) : 0;
     const runsNeeded =

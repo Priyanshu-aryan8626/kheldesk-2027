@@ -426,6 +426,37 @@ export interface MatchDrsReview {
   updatedAt: number;
 }
 
+export interface MatchDlsInterruption {
+  id: string;
+  inningsNumber: number;
+  oversBowled: string;
+  wicketsLost: number;
+  oversLost: string;
+  note?: string;
+  timestamp: number;
+}
+
+export type MatchWeatherStatus =
+  | "NONE"
+  | "RAIN_STOPPAGE"
+  | "WEATHER_DELAY"
+  | "TOSS_DELAYED_RAIN"
+  | "TOSS_DELAYED_WET_OUTFIELD"
+  | "MATCH_DELAYED_WET_OUTFIELD";
+
+export interface MatchDlsState {
+  dlsEnabled: boolean;
+  weatherStatus?: MatchWeatherStatus;
+  g50: number;
+  innings1ResourcesPct?: number;
+  innings2ResourcesPct?: number;
+  parScore?: number;
+  revisedTarget?: number;
+  revisedOvers?: string;
+  powerplayOversOverride?: string;
+  interruptions?: MatchDlsInterruption[];
+}
+
 export interface CricketMatchDoc {
   id: string;
   seriesName: string;
@@ -488,6 +519,7 @@ export interface CricketMatchDoc {
   activeDrs?: MatchDrsReviewEvent | null;
   drsReviewDetail?: MatchDrsReview | null;
   drsHistory?: MatchDrsReviewEvent[];
+  dls?: MatchDlsState | null;
   thirdUmpireReview?: MatchThirdUmpireReview | null;
   activeCelebration?: MatchCelebrationEvent | null;
   celebrationHistory?: MatchCelebrationEvent[];

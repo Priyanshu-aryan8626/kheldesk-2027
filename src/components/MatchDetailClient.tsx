@@ -48,6 +48,7 @@ import {
   formatDismissalDisplay,
   formatFielderDismissalLabel,
   formatPowerplayOversRange,
+  formatWeatherStatusLabel,
   getFormatProjectionConfig,
   getMatchSeriesSlug,
   resolveCanonicalTour,
@@ -2797,6 +2798,43 @@ export function MatchDetailClient() {
                   drsNowMs={drsNowMs}
                 />
                 <DrsBallTrackingOverlay review={match.drsReviewDetail} />
+                {match.dls?.weatherStatus &&
+                  match.dls.weatherStatus !== "NONE" && (
+                    <div className="flex items-center gap-2 rounded-xl border border-amber-400/50 bg-amber-950/35 px-3 py-2 text-xs font-black uppercase tracking-wider text-amber-200">
+                      <span className="h-2 w-2 rounded-full bg-amber-400" />
+                      <span>{formatWeatherStatusLabel(match.dls.weatherStatus)}</span>
+                    </div>
+                  )}
+                {match.dls?.dlsEnabled && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-cyan-500/45 bg-cyan-950/25 px-3 py-2 text-xs">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="rounded bg-cyan-400 px-1.5 py-0.5 text-[10px] font-black uppercase text-slate-950">
+                        DLS
+                      </span>
+                      {typeof match.dls.revisedTarget === "number" &&
+                        match.dls.revisedTarget > 0 && (
+                          <span className="font-mono font-black text-cyan-100">
+                            Target: {match.dls.revisedTarget}
+                          </span>
+                        )}
+                      {match.dls.revisedOvers && (
+                        <span className="font-mono text-cyan-200">
+                          ({match.dls.revisedOvers} ov)
+                        </span>
+                      )}
+                      {typeof match.dls.parScore === "number" && (
+                        <span className="rounded border border-cyan-500/35 bg-cyan-500/15 px-1.5 py-0.5 font-mono text-[11px] font-bold text-cyan-200">
+                          Par: {match.dls.parScore}
+                        </span>
+                      )}
+                    </div>
+                    {match.dls.powerplayOversOverride && (
+                      <span className="font-mono text-[11px] font-bold text-amber-200">
+                        PP: 0.1–{match.dls.powerplayOversOverride}
+                      </span>
+                    )}
+                  </div>
+                )}
                 <ThirdUmpireBroadcastBanner review={match.thirdUmpireReview} />
                 {(match.concussionSubstitutes?.length ?? 0) > 0 && (
                   <div className="space-y-1.5 rounded-2xl border border-amber-500/40 bg-amber-950/25 p-3">
