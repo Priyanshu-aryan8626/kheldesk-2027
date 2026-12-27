@@ -1823,6 +1823,30 @@ export function computeSecondInningsChaseMetrics(params: {
   const inn1 = params.innings[1];
   if (!inn1) return null;
 
+  const maxInningsOvers = getMaxInningsOvers(
+    params.format,
+    params.oversPerInnings
+  );
+  const maxBalls = maxInningsOvers > 0 ? maxInningsOvers * 6 : 0;
+  const inn0Balls = inn0 ? oversStringToTotalBalls(inn0.overs) : 0;
+  const inn1Balls = oversStringToTotalBalls(inn1.overs);
+  const isInn0Complete = Boolean(
+    inn0 &&
+      (inn0.wickets >= 10 ||
+        (maxBalls > 0 && inn0Balls >= maxBalls) ||
+        /complete|declared/i.test(inn0.note ?? ""))
+  );
+  // Never compute chase metrics while Innings 1 is still active and Innings 2 is empty
+  if (
+    inn0 &&
+    !isInn0Complete &&
+    inn1.runs === 0 &&
+    inn1.wickets === 0 &&
+    inn1Balls === 0
+  ) {
+    return null;
+  }
+
   const target = inn0
     ? Math.max(1, Math.round(inn0.runs || 0) + 1)
     : params.targetOverride && params.targetOverride > 0
@@ -1830,12 +1854,7 @@ export function computeSecondInningsChaseMetrics(params: {
       : 0;
   if (target <= 0) return null;
 
-  const maxInningsOvers = getMaxInningsOvers(
-    params.format,
-    params.oversPerInnings
-  );
-  const maxBalls = maxInningsOvers > 0 ? maxInningsOvers * 6 : 0;
-  const legalBallsBowled = oversStringToTotalBalls(inn1.overs);
+  const legalBallsBowled = inn1Balls;
   const runsNeeded = Math.max(0, target - Math.round(inn1.runs || 0));
   const ballsRemaining =
     maxBalls > 0 ? Math.max(0, maxBalls - legalBallsBowled) : 0;
@@ -7840,6 +7859,12 @@ export function applyLiveBallToMatchState(
     awaitingNextBowler: completedOver,
     inningsBreakActive: false,
     inningsBreakNote: "",
+    ...(safeIdx === 0
+      ? {
+          targetRuns: undefined,
+          requiredRunRate: "",
+        }
+      : {}),
   };
 
   const celNowMs = input.nowMs ?? (Date.parse(nowIso) || Date.now());

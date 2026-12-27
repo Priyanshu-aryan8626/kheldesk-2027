@@ -2262,9 +2262,17 @@ export function MatchDetailClient() {
                   : inn1 && inn2
                     ? inn1.runs + 1
                     : 0;
+              const inn1Balls = inn1 ? oversStringToTotalBalls(inn1.overs) : 0;
+              const isInn1Complete = Boolean(
+                inn1 &&
+                  (inn1.wickets >= 10 ||
+                    (maxBalls > 0 && inn1Balls >= maxBalls) ||
+                    /complete|declared/i.test(inn1.note ?? ""))
+              );
               const inn2Balls = inn2 ? oversStringToTotalBalls(inn2.overs) : 0;
               const isInningsBreak =
                 !isCompleted &&
+                isInn1Complete &&
                 Boolean(
                   match.liveStrip?.inningsBreakActive ||
                     (inn2 &&
@@ -2637,7 +2645,34 @@ export function MatchDetailClient() {
               match.format === "Test"
                 ? match.innings
                 : match.innings.slice(0, 2);
-            const activeInnIdx = visibleLiveInnings.length - 1;
+            const liveMaxOvers = getMaxInningsOvers(
+              match.format,
+              match.oversPerInnings
+            );
+            const liveMaxBalls = liveMaxOvers > 0 ? liveMaxOvers * 6 : 0;
+            const liveInn0 = visibleLiveInnings[0];
+            const liveInn1 = visibleLiveInnings[1];
+            const liveInn0Balls = liveInn0
+              ? oversStringToTotalBalls(liveInn0.overs)
+              : 0;
+            const liveInn1Balls = liveInn1
+              ? oversStringToTotalBalls(liveInn1.overs)
+              : 0;
+            const isLiveInn0Complete = Boolean(
+              liveInn0 &&
+                (liveInn0.wickets >= 10 ||
+                  (liveMaxBalls > 0 && liveInn0Balls >= liveMaxBalls) ||
+                  /complete|declared/i.test(liveInn0.note ?? ""))
+            );
+            const activeInnIdx =
+              visibleLiveInnings.length === 2 &&
+              liveInn1 &&
+              liveInn1.runs === 0 &&
+              liveInn1.wickets === 0 &&
+              liveInn1Balls === 0 &&
+              !isLiveInn0Complete
+                ? 0
+                : visibleLiveInnings.length - 1;
             const activeInn =
               activeInnIdx >= 0 ? visibleLiveInnings[activeInnIdx] : undefined;
             const activeChaseMetrics = computeSecondInningsChaseMetrics({
