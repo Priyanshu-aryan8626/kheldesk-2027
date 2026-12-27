@@ -10001,19 +10001,46 @@ export function buildMatchComparisonGraphs(
     };
   });
 
-  const phaseSumA = phases.reduce((s, p) => s + (p.teamARuns ?? 0), 0);
-  const phaseSumB = phases.reduce((s, p) => s + (p.teamBRuns ?? 0), 0);
   const innARuns = Math.max(0, Math.round(innA?.runs ?? 0));
   const innBRuns = Math.max(0, Math.round(innB?.runs ?? 0));
+
+  // Rebalance residual drift (e.g., after manual innings total edits) across active phases
+  // from the latest phase backwards so phase totals reconcile cleanly with authoritative innings runs.
+  const rebalancePhaseSide = (side: "A" | "B", targetTotal: number) => {
+    const key = side === "A" ? "teamARuns" : "teamBRuns";
+    const estKey = side === "A" ? "teamAEstimated" : "teamBEstimated";
+    let currentSum = phases.reduce((s, p) => s + (p[key] ?? 0), 0);
+    let diff = targetTotal - currentSum;
+    if (diff === 0) return;
+
+    for (let i = phases.length - 1; i >= 0 && diff !== 0; i--) {
+      const p = phases[i];
+      const cur = p[key] ?? 0;
+      if (diff > 0) {
+        if (cur > 0 || i === phases.length - 1) {
+          p[key] = cur + diff;
+          p[estKey] = true;
+          currentSum += diff;
+          diff = 0;
+        }
+      } else {
+        const take = Math.min(cur, Math.abs(diff));
+        if (take > 0) {
+          p[key] = cur - take;
+          p[estKey] = true;
+          diff += take;
+        }
+      }
+    }
+  };
+
+  if (hasTeamA) rebalancePhaseSide("A", innARuns);
+  if (hasTeamB) rebalancePhaseSide("B", innBRuns);
+
+  const phaseSumA = phases.reduce((s, p) => s + (p.teamARuns ?? 0), 0);
+  const phaseSumB = phases.reduce((s, p) => s + (p.teamBRuns ?? 0), 0);
   const deltaA = hasTeamA ? innARuns - phaseSumA : 0;
   const deltaB = hasTeamB ? innBRuns - phaseSumB : 0;
-
-  if (process.env.NODE_ENV !== "production" && (deltaA !== 0 || deltaB !== 0)) {
-    console.warn(
-      "[PhaseReconciliation]",
-      `${match.teamACode}: phases=${phaseSumA} vs innings=${innARuns} (delta ${deltaA}) | ${match.teamBCode}: phases=${phaseSumB} vs innings=${innBRuns} (delta ${deltaB})`
-    );
-  }
 
   return {
     teamACode: match.teamACode,
