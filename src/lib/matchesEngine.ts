@@ -6633,14 +6633,69 @@ const CELEBRATION_PRIORITY: Record<MatchCelebrationKind, number> = {
   SIX_HAT_TRICK: 7,
   ON_HAT_TRICK: 8,
   DOUBLE_CENTURY: 9,
-  FIVE_FOR: 10,
-  ONE_FIFTY: 11,
-  CENTURY: 12,
-  THREE_FOR: 13,
-  FIFTY: 14,
-  WICKET: 15,
-  MILESTONE_NOTE: 16,
+  PARTNERSHIP: 10,
+  FIVE_FOR: 11,
+  ONE_FIFTY: 12,
+  CENTURY: 13,
+  THREE_FOR: 14,
+  FIFTY: 15,
+  WICKET: 16,
+  MILESTONE_NOTE: 17,
 };
+
+export function detectPartnershipMilestoneCelebrations(
+  inningsList: MatchInningsSnapshot[],
+  teamACode: string,
+  seenKeys: Set<string>,
+  nowMs: number,
+  activeInnIdxOverride?: number
+): MatchCelebrationEvent[] {
+  const results: MatchCelebrationEvent[] = [];
+  const teamAUpper = teamACode.trim().toUpperCase();
+  const targetIdx =
+    typeof activeInnIdxOverride === "number" &&
+    activeInnIdxOverride >= 0 &&
+    activeInnIdxOverride < inningsList.length
+      ? activeInnIdxOverride
+      : inningsList.length - 1;
+  const inn = inningsList[targetIdx];
+  if (!inn) return results;
+
+  const stands = inn.partnerships ?? [];
+  if (stands.length === 0) return results;
+  const activeStand = stands[stands.length - 1];
+  if (!activeStand || activeStand.totalRuns < 50) return results;
+
+  const b1 = (activeStand.batter1Name ?? "").trim();
+  const b2 = (activeStand.batter2Name ?? "").trim();
+  if (!b1 || !b2) return results;
+
+  const milestone = Math.floor(activeStand.totalRuns / 50) * 50;
+  const normPair = [b1, b2]
+    .map((n) => n.toLowerCase().replace(/[^a-z0-9]+/g, "-"))
+    .sort()
+    .join("_");
+  const key = `partnership-${targetIdx}-${normPair}-${milestone}`;
+  if (seenKeys.has(key)) return results;
+  seenKeys.add(key);
+
+  const isTeamABatting =
+    inn.battingTeamCode.trim().toUpperCase() === teamAUpper;
+  results.push({
+    id: `cel-${key}-${nowMs}`,
+    key,
+    kind: "PARTNERSHIP",
+    teamSide: isTeamABatting ? "A" : "B",
+    playerName: `${b1} & ${b2}`,
+    statLine: `${activeStand.totalRuns} (${activeStand.totalBalls})`,
+    over: inn.overs,
+    subtext: `${milestone} PARTNERSHIP • Inn ${inn.inningsNumber}`,
+    triggeredAtMs: nowMs,
+    dismissAfterBalls: 2,
+  });
+
+  return results;
+}
 
 const BOWLER_HAT_TRICK_ELIGIBLE_DISMISSALS = new Set<DismissalType>([
   "bowled",
@@ -8078,10 +8133,20 @@ export function applyLiveBallToMatchState(
     seenKeysForStreaks,
     celNowMs
   );
+  const directPartnershipEvents = hasWicket
+    ? []
+    : detectPartnershipMilestoneCelebrations(
+        list,
+        teamACodeResolved,
+        seenKeysForStreaks,
+        celNowMs,
+        safeIdx
+      );
   const existingDetectedKeys = new Set(detectedRaw.map((e) => e.key));
   const combinedDetected = [
     ...detectedRaw,
     ...directStreakEvents.filter((e) => !existingDetectedKeys.has(e.key)),
+    ...directPartnershipEvents.filter((e) => !existingDetectedKeys.has(e.key)),
   ]
     .sort((a, b) => CELEBRATION_PRIORITY[a.kind] - CELEBRATION_PRIORITY[b.kind])
     .map((ev) => ({

@@ -320,6 +320,7 @@ export type MatchCelebrationKind =
   | "ON_HAT_TRICK"
   | "HAT_TRICK"
   | "DOUBLE_HAT_TRICK"
+  | "PARTNERSHIP"
   | "MILESTONE_NOTE";
 
 export interface MatchCelebrationEvent {

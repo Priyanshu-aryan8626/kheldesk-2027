@@ -1442,6 +1442,8 @@ function celebrationKindBadge(kind: MatchCelebrationKind): string {
       return "HAT-TRICK";
     case "DOUBLE_HAT_TRICK":
       return "DOUBLE HAT-TRICK";
+    case "PARTNERSHIP":
+      return "PARTNERSHIP";
     case "MILESTONE_NOTE":
       return "MILESTONE";
   }
@@ -1479,6 +1481,8 @@ function celebrationShortChip(kind: MatchCelebrationKind): string {
       return "HT";
     case "DOUBLE_HAT_TRICK":
       return "2HT";
+    case "PARTNERSHIP":
+      return "P'SHP";
     case "MILESTONE_NOTE":
       return "★";
   }
@@ -1511,19 +1515,24 @@ function ActiveCelebrationBanner({
     event.kind === "HAT_TRICK" ||
     event.kind === "DOUBLE_HAT_TRICK";
   const isCustom = event.kind === "MILESTONE_NOTE";
+  const isPartnership = event.kind === "PARTNERSHIP";
   const teamCode = event.teamSide === "A" ? teamACode : teamBCode;
 
   const wrapperClass = isWicketOrBowling
     ? "border-fuchsia-400/55 bg-gradient-to-r from-fuchsia-950/85 via-slate-950 to-rose-950/80 shadow-[0_0_24px_rgba(217,70,239,0.2)]"
-    : isCustom
-      ? "border-cyan-400/55 bg-gradient-to-r from-cyan-950/85 via-slate-950 to-emerald-950/80 shadow-[0_0_24px_rgba(34,211,238,0.18)]"
-      : "border-indigo-400/60 bg-gradient-to-r from-indigo-950/90 via-slate-950 to-amber-950/75 shadow-[0_0_26px_rgba(129,140,248,0.24)]";
+    : isPartnership
+      ? "border-teal-400/60 bg-gradient-to-r from-teal-950/90 via-slate-950 to-emerald-950/85 shadow-[0_0_26px_rgba(45,212,191,0.22)]"
+      : isCustom
+        ? "border-cyan-400/55 bg-gradient-to-r from-cyan-950/85 via-slate-950 to-emerald-950/80 shadow-[0_0_24px_rgba(34,211,238,0.18)]"
+        : "border-indigo-400/60 bg-gradient-to-r from-indigo-950/90 via-slate-950 to-amber-950/75 shadow-[0_0_26px_rgba(129,140,248,0.24)]";
 
   const pillClass = isWicketOrBowling
     ? "bg-fuchsia-500 text-white"
-    : isCustom
-      ? "bg-cyan-400 text-slate-950"
-      : "bg-gradient-to-r from-amber-400 to-yellow-300 text-slate-950";
+    : isPartnership
+      ? "bg-teal-400 text-slate-950"
+      : isCustom
+        ? "bg-cyan-400 text-slate-950"
+        : "bg-gradient-to-r from-amber-400 to-yellow-300 text-slate-950";
 
   let ttlLabel = "";
   if (isReplay) {

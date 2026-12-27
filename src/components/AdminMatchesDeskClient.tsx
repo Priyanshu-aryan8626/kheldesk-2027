@@ -6853,6 +6853,7 @@ export function AdminMatchesDeskClient() {
                       { value: "WICKET", label: "W" },
                       { value: "THREE_FOR", label: "3W" },
                       { value: "FIVE_FOR", label: "5W" },
+                      { value: "PARTNERSHIP", label: "P'ship" },
                       { value: "MILESTONE_NOTE", label: "Custom" },
                     ];
                     return (
@@ -6862,6 +6863,38 @@ export function AdminMatchesDeskClient() {
                             <span className="text-[11px] font-black uppercase tracking-wider text-purple-200">
                               Trigger Celebration Banner (Auto-Expires in 1–2 Balls)
                             </span>
+                            {celKind === "PARTNERSHIP" && (
+                              <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                                {([50, 100, 150, 200] as const).map((ms) => (
+                                  <button
+                                    key={`ps-ms-${ms}`}
+                                    type="button"
+                                    onClick={() => {
+                                      const inn = scoreInnings[liveInningsIndex];
+                                      const stands = inn?.partnerships ?? [];
+                                      const active = stands[stands.length - 1];
+                                      const pair =
+                                        active?.batter1Name && active?.batter2Name
+                                          ? `${active.batter1Name} & ${active.batter2Name}`
+                                          : `${liveStrip.strikerName || "Striker"} & ${liveStrip.nonStrikerName || "Non-Striker"}`;
+                                      setCelPlayerName(pair);
+                                      setCelStatLine(
+                                        active
+                                          ? `${active.totalRuns} (${active.totalBalls})`
+                                          : `${ms} (—)`
+                                      );
+                                      setCelOver(inn?.overs || "");
+                                      setCelSubtext(
+                                        `${ms} PARTNERSHIP • Inn ${inn?.inningsNumber ?? liveInningsIndex + 1}`
+                                      );
+                                    }}
+                                    className="rounded-lg border border-teal-400/50 bg-teal-500/20 px-2 py-0.5 text-[10px] font-black text-teal-100 hover:bg-teal-500/30"
+                                  >
+                                    Prefill {ms} P&apos;ship
+                                  </button>
+                                ))}
+                              </div>
+                            )}
                             <p className="text-[10px] text-slate-400">
                               Distinct from DRS. Expires cleanly after{" "}
                               {celDismissAfterBalls} legal ball
