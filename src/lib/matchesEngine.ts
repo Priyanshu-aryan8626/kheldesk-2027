@@ -3016,21 +3016,42 @@ export const IND_W_ODI_SQUAD: MatchSquadMember[] = [
 ];
 
 export const IND_W_T20I_SQUAD: MatchSquadMember[] = [
-  sq("ind-w-t20i", 0, "Harmanpreet Kaur", "All-Rounder", { isCaptain: true }),
-  sq("ind-w-t20i", 1, "Smriti Mandhana", "Batter", { isViceCaptain: true }),
-  sq("ind-w-t20i", 2, "Shafali Verma", "Batter"),
-  sq("ind-w-t20i", 3, "Jemimah Rodrigues", "Batter"),
+  sq("ind-w-t20i", 0, "Smriti Mandhana", "Batter", { isCaptain: true }),
+  sq("ind-w-t20i", 1, "Shafali Verma", "Batter", { isViceCaptain: true }),
+  sq("ind-w-t20i", 2, "Jemimah Rodrigues", "Batter"),
+  sq("ind-w-t20i", 3, "Harmanpreet Kaur", "All-Rounder"),
   sq("ind-w-t20i", 4, "Richa Ghosh", "Wicketkeeper", { isWicketkeeper: true }),
-  sq("ind-w-t20i", 5, "Deepti Sharma", "All-Rounder"),
-  sq("ind-w-t20i", 6, "Sayali Satghare", "All-Rounder"),
-  sq("ind-w-t20i", 7, "Renuka Singh Thakur", "Bowler"),
-  sq("ind-w-t20i", 8, "Arundhati Reddy", "All-Rounder"),
-  sq("ind-w-t20i", 9, "Sneh Rana", "All-Rounder"),
-  sq("ind-w-t20i", 10, "Yastika Bhatia", "Wicketkeeper", { isWicketkeeper: true }),
-  sq("ind-w-t20i", 11, "Radha Yadav", "Bowler"),
-  sq("ind-w-t20i", 12, "Kranti Gaud", "Bowler"),
-  sq("ind-w-t20i", 13, "Prema Rawat", "Bowler"),
-  sq("ind-w-t20i", 14, "Jintimani Kalita", "All-Rounder"),
+  sq("ind-w-t20i", 5, "G. Kamalini", "Wicketkeeper", { isWicketkeeper: true }),
+  sq("ind-w-t20i", 6, "Deepti Sharma", "All-Rounder"),
+  sq("ind-w-t20i", 7, "Amanjot Kaur", "All-Rounder"),
+  sq("ind-w-t20i", 8, "Sree Charani", "Bowler"),
+  sq("ind-w-t20i", 9, "Prema Rawat", "Bowler"),
+  sq("ind-w-t20i", 10, "Renuka Singh Thakur", "Bowler"),
+  sq("ind-w-t20i", 11, "Arundhati Reddy", "All-Rounder"),
+  sq("ind-w-t20i", 12, "Niki Prasad", "All-Rounder"),
+  sq("ind-w-t20i", 13, "Anushka Sharma", "All-Rounder"),
+  sq("ind-w-t20i", 14, "Kranti Gaud", "Bowler"),
+  sq("ind-w-t20i", 15, "Nandani Sharma", "Bowler"),
+  sq("ind-w-t20i", 16, "Sayali Satghare", "All-Rounder"),
+];
+
+export const SA_W_T20I_SQUAD: MatchSquadMember[] = [
+  sq("sa-w-t20i", 0, "Laura Wolvaardt", "Batter", { isCaptain: true }),
+  sq("sa-w-t20i", 1, "Tazmin Brits", "Batter"),
+  sq("sa-w-t20i", 2, "Annerie Dercksen", "All-Rounder"),
+  sq("sa-w-t20i", 3, "Marizanne Kapp", "All-Rounder"),
+  sq("sa-w-t20i", 4, "Nadine de Klerk", "All-Rounder"),
+  sq("sa-w-t20i", 5, "Chloe Tryon", "All-Rounder"),
+  sq("sa-w-t20i", 6, "Sinalo Jafta", "Wicketkeeper", { isWicketkeeper: true }),
+  sq("sa-w-t20i", 7, "Faye Tunnicliffe", "Wicketkeeper", { isWicketkeeper: true }),
+  sq("sa-w-t20i", 8, "Yasmeen Khan", "Wicketkeeper", { isWicketkeeper: true }),
+  sq("sa-w-t20i", 9, "Ayabonga Khaka", "Bowler"),
+  sq("sa-w-t20i", 10, "Nonkululeko Mlaba", "Bowler"),
+  sq("sa-w-t20i", 11, "Seshnie Naidu", "Bowler"),
+  sq("sa-w-t20i", 12, "Kayla Reyneke", "All-Rounder"),
+  sq("sa-w-t20i", 13, "Eliz-Mari Marx", "All-Rounder"),
+  sq("sa-w-t20i", 14, "Tumi Sekhukhune", "Bowler"),
+  sq("sa-w-t20i", 15, "Anneke Bosch", "All-Rounder"),
 ];
 
 export const SA_W_ODI_SQUAD: MatchSquadMember[] = [
@@ -4639,7 +4660,7 @@ export const OFFICIAL_SEEDED_CRICKET_MATCHES: CricketMatchDoc[] = [
     teamAName: "India Women",
     teamBCode: "SA-W",
     teamBName: "South Africa Women",
-    venue: "SuperSport Park, Centurion",
+    venue: "Willowmoore Park, Benoni",
     startTimeIsoInput: "2026-12-26T18:30:00+05:30",
     status: "UPCOMING",
     matchNumber: 1,
@@ -4647,7 +4668,11 @@ export const OFFICIAL_SEEDED_CRICKET_MATCHES: CricketMatchDoc[] = [
     isSeriesFinale: false,
     squadDeclared: true,
     teamASquad: IND_W_T20I_SQUAD,
-    teamBSquad: SA_W_ODI_SQUAD,
+    teamBSquad: SA_W_T20I_SQUAD,
+    playingXICaptainA: "Smriti Mandhana",
+    playingXIKeeperA: "Richa Ghosh",
+    playingXICaptainB: "Laura Wolvaardt",
+    playingXIKeeperB: "Sinalo Jafta",
   }),
   makeSeedMatch({
     id: "sa-w-ind-w-2026-t20i-2",
@@ -4660,7 +4685,7 @@ export const OFFICIAL_SEEDED_CRICKET_MATCHES: CricketMatchDoc[] = [
     teamAName: "India Women",
     teamBCode: "SA-W",
     teamBName: "South Africa Women",
-    venue: "Wanderers Stadium, Johannesburg",
+    venue: "Senwes Park, Potchefstroom",
     startTimeIsoInput: "2026-12-29T18:30:00+05:30",
     status: "UPCOMING",
     matchNumber: 2,
@@ -4668,7 +4693,11 @@ export const OFFICIAL_SEEDED_CRICKET_MATCHES: CricketMatchDoc[] = [
     isSeriesFinale: false,
     squadDeclared: true,
     teamASquad: IND_W_T20I_SQUAD,
-    teamBSquad: SA_W_ODI_SQUAD,
+    teamBSquad: SA_W_T20I_SQUAD,
+    playingXICaptainA: "Smriti Mandhana",
+    playingXIKeeperA: "Richa Ghosh",
+    playingXICaptainB: "Laura Wolvaardt",
+    playingXIKeeperB: "Sinalo Jafta",
   }),
   makeSeedMatch({
     id: "sa-w-ind-w-2026-t20i-3",
@@ -4681,7 +4710,7 @@ export const OFFICIAL_SEEDED_CRICKET_MATCHES: CricketMatchDoc[] = [
     teamAName: "India Women",
     teamBCode: "SA-W",
     teamBName: "South Africa Women",
-    venue: "Willowmoore Park, Benoni",
+    venue: "Senwes Park, Potchefstroom",
     startTimeIsoInput: "2026-12-30T18:30:00+05:30",
     status: "UPCOMING",
     matchNumber: 3,
@@ -4689,7 +4718,11 @@ export const OFFICIAL_SEEDED_CRICKET_MATCHES: CricketMatchDoc[] = [
     isSeriesFinale: true,
     squadDeclared: true,
     teamASquad: IND_W_T20I_SQUAD,
-    teamBSquad: SA_W_ODI_SQUAD,
+    teamBSquad: SA_W_T20I_SQUAD,
+    playingXICaptainA: "Smriti Mandhana",
+    playingXIKeeperA: "Richa Ghosh",
+    playingXICaptainB: "Laura Wolvaardt",
+    playingXIKeeperB: "Sinalo Jafta",
   }),
 
   // 4-6. Sri Lanka in India 2026 — Remaining T20Is
@@ -6501,6 +6534,46 @@ export function resolveDrsVerdict(
   if (review.wickets === "HITTING") return "OUT";
   if (review.wickets === "UMPIRES_CALL") return review.onFieldDecision;
   return "PENDING";
+}
+
+export async function forceRefreshIndWSaT20iSquads(
+  db: Firestore
+): Promise<number> {
+  const ids = [
+    "sa-w-ind-w-2026-t20i-1",
+    "sa-w-ind-w-2026-t20i-2",
+    "sa-w-ind-w-2026-t20i-3",
+  ];
+  const venues: Record<string, string> = {
+    "sa-w-ind-w-2026-t20i-1": "Willowmoore Park, Benoni",
+    "sa-w-ind-w-2026-t20i-2": "Senwes Park, Potchefstroom",
+    "sa-w-ind-w-2026-t20i-3": "Senwes Park, Potchefstroom",
+  };
+  const batch = writeBatch(db);
+  const now = Date.now();
+  const indClone = IND_W_T20I_SQUAD.map((p) => ({ ...p }));
+  const saClone = SA_W_T20I_SQUAD.map((p) => ({ ...p }));
+  for (const id of ids) {
+    batch.set(
+      doc(db, "cricket_matches", id),
+      {
+        venue: venues[id],
+        squadDeclared: true,
+        teamASquadPool: indClone,
+        teamASquad: indClone,
+        teamBSquadPool: saClone,
+        teamBSquad: saClone,
+        playingXICaptainA: "Smriti Mandhana",
+        playingXIKeeperA: "Richa Ghosh",
+        playingXICaptainB: "Laura Wolvaardt",
+        playingXIKeeperB: "Sinalo Jafta",
+        updatedAt: now,
+      },
+      { merge: true }
+    );
+  }
+  await batch.commit();
+  return ids.length;
 }
 
 export async function saveTeamNewsItem(

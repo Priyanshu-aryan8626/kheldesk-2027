@@ -63,6 +63,7 @@ import {
   derivePartnershipsFromInnings,
   derivePowerplaysFromInnings,
   enrichMatchesWithSeriesMediaAndDefaults,
+  forceRefreshIndWSaT20iSquads,
   forceRefreshMatchSquadPreset,
   forceReseedSl2026Matches,
   formatDismissalDisplay,
@@ -80,6 +81,7 @@ import {
   IND_W_ODI_SQUAD,
   IND_W_T20I_SQUAD,
   SA_W_ODI_SQUAD,
+  SA_W_T20I_SQUAD,
   isIndiaCricketMatch,
   isMatchHidden,
   isSeriesFinaleMatch,
@@ -10121,7 +10123,7 @@ export function AdminMatchesDeskClient() {
                                 onClick={() =>
                                   applySquadPreservingXI(
                                     side.sideKey,
-                                    SA_W_ODI_SQUAD,
+                                    SA_W_T20I_SQUAD,
                                     "SA-W T20I Squad"
                                   )
                                 }
@@ -10132,6 +10134,34 @@ export function AdminMatchesDeskClient() {
                                 }`}
                               >
                                 Load SA-W T20I
+                              </button>
+                              <button
+                                type="button"
+                                disabled={savingSquads}
+                                onClick={() => {
+                                  if (!db) return;
+                                  setSavingSquads(true);
+                                  void forceRefreshIndWSaT20iSquads(db)
+                                    .then((count) => {
+                                      setNotice({
+                                        kind: "success",
+                                        text: `Force-refreshed IND-W & SA-W T20I squads across ${count} fixtures (Benoni & Potchefstroom).`,
+                                      });
+                                    })
+                                    .catch((err) => {
+                                      setNotice({
+                                        kind: "error",
+                                        text:
+                                          err instanceof Error
+                                            ? err.message
+                                            : "Failed to force-refresh T20I squads.",
+                                      });
+                                    })
+                                    .finally(() => setSavingSquads(false));
+                                }}
+                                className="inline-flex items-center gap-1 rounded-lg border border-amber-500/45 bg-amber-500/15 px-2 py-1 text-[10px] font-extrabold text-amber-200 hover:bg-amber-500/25 disabled:opacity-50"
+                              >
+                                Force Refresh Squads
                               </button>
                               <button
                                 type="button"
